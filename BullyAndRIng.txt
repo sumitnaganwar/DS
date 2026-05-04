@@ -1,0 +1,116 @@
+//Bully
+import java.util.*;
+
+public class BullyAlgorithm
+{
+  public static void main(String[] args)
+  {
+    Scanner sc = new Scanner(System.in);
+    System.out.println("Enter number of processess: ");
+    int n = sc.nextInt();
+    
+    int[] processes=new int[n];
+    boolean[] alive = new boolean[n];
+    
+    System.out.println("Enter process IDs:");
+    for(int i=0;i<n;i++)
+    {
+      processes[i]=sc.nextInt();
+      alive[i]=true;
+      }
+      Arrays.sort(processes);
+      
+      int coordinator = processes[n-1];
+      System.out.println("Initial Coordinator: " + coordinator);
+      
+      System.out.print("Enter number  of failed processes: ");
+      int f = sc.nextInt();
+      
+      System.out.println("Enter failed process IDs: ");
+      for(int i=0;i<f;i++)
+      {
+        int id = sc.nextInt();
+        for(int j=0;j<n;j++){
+           if(processes[j]==id){
+             alive[j]=false;
+             }
+             }
+             }
+      
+      //Election
+      System.out.print("Enter initiator process: ");
+      int initiator = sc.nextInt();
+      
+      boolean foundHigher = false;
+      
+      for(int i=0;i<n;i++)
+      {
+        if(processes[i]>initiator && alive[i]){
+        System.out.println("Process " + initiator +
+        " sends Election to " + processes[i]);
+          foundHigher=true;
+          }
+          }
+      if(!foundHigher){
+       coordinator=initiator;
+       }
+       else{
+         for(int i=n-1;i>=0;i--)
+         {
+           if(alive[i])
+           {
+            coordinator=processes[i];
+            break;
+            }
+            }
+            }
+            
+            System.out.println("New Coordinator"+ coordinator);
+            sc.close();
+            }
+            }
+
+//
+Ring
+import java.util.*;
+
+public class RingAlgorithm {
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        System.out.print("Enter number of processes: ");
+        int n = sc.nextInt();
+
+        List<Integer> processes = new ArrayList<>();
+
+        System.out.println("Enter process IDs:");
+        for (int i = 0; i < n; i++) {
+            processes.add(sc.nextInt());
+        }
+
+        System.out.print("Enter initiator process: ");
+        int initiator = sc.nextInt();
+
+        int index = processes.indexOf(initiator);
+
+        if (index == -1) {
+            System.out.println("Initiator not found!");
+            return;
+        }
+
+        System.out.println("\nElection Process:");
+
+        // Pass message in ring
+        for (int i = 0; i < n; i++) {
+            int current = processes.get((index + i) % n);
+            System.out.println("Process " + current + " passes message");
+        }
+
+        int leader = Collections.max(processes);
+
+        System.out.println("\nLeader is: " + leader);
+
+        sc.close();
+    }
+}

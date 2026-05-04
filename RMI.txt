@@ -1,0 +1,101 @@
+//interface
+import java.rmi.*;
+
+public interface ServerInterface extends Remote{
+
+      public String concat(String a,String b) throws RemoteException;
+      }
+
+//Servant
+import java.rmi.RemoteException;
+import java.rmi.server.UnicastRemoteObject;
+
+public class Servant extends UnicastRemoteObject implements ServerInterface{
+
+  protected Servant() throws RemoteException{
+    super();
+    }
+    
+    @Override
+    public synchronized String concat(String a,String b) throws RemoteException{
+           String result=a+b;
+           
+           System.out.println("Handled by :"+ Thread.currentThread().getName());
+          
+          return result;
+          
+          }
+          }
+
+// Server
+import java.rmi.*;
+
+public class Server{
+  public static void main(String[] args){
+    try{
+    
+        Servant servant = new Servant();
+        
+        Naming.rebind("Server",servant);
+        
+        System.out.println("Server is running...");
+        } catch(Exception e)
+        {
+        System.out.println("Server Error: "+e);
+        }
+        }
+        }
+
+//Client Thread
+
+import java.rmi.*;
+public class ClientThread extends Thread{
+
+  private String server;
+  private String msg1;
+  private String msg2;
+  
+  public ClientThread(String server,String msg1,String msg2){
+  
+    this.server=server;
+    this.msg1=msg1;
+    this.msg2=msg2;
+    }
+    
+    public void run(){
+    try{
+    
+    ServerInterface si =(ServerInterface)Naming.lookup("rmi://" + server + "/Server");
+    String result=si.concat(msg1,msg2);
+    
+    System.out.println(Thread.currentThread().getName()+" Result "+ result);
+    }catch(Exception e){
+    System.out.println(e);
+    }
+    }
+    }
+
+//Client
+
+public class Client{
+public static void main(String[] agrs){
+  String server="localhost";
+  
+  ClientThread t1=new ClientThread(server,"hi","Sumit");
+  ClientThread t2=new ClientThread(server,"hi","amit");
+  ClientThread t3=new ClientThread(server,"hi","ram");
+  ClientThread t4=new ClientThread(server,"hi","raj");
+  
+  t1.start();
+  t2.start();
+  t3.start();
+  t4.start();
+  }
+  }
+
+javac *.java
+rmiregistry
+java Server
+java Client
+
+

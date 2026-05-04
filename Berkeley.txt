@@ -1,0 +1,193 @@
+//server
+import java.io.*;
+import java.net.*;
+import java.util.*;
+
+public class ClockServer {
+
+    static List<ObjectOutputStream> clients = Collections.synchronizedList(new ArrayList<>());
+    static List<Long> timeDiffs = Collections.synchronizedList(new ArrayList<>());
+
+    public static void main(String[] args) throws Exception {
+
+        ServerSocket server = new ServerSocket(8080);
+        System.out.println("Server started...");
+
+        new Thread(new ClientHandler(server)).start();
+        new Thread(new SyncHandler()).start();
+    }
+
+    // Accept clients
+    static class ClientHandler implements Runnable {
+        ServerSocket server;
+
+        ClientHandler(ServerSocket server) {
+            this.server = server;
+        }
+
+        public void run() {
+            while (true) {
+                try {
+                    Socket client = server.accept();
+
+                    ObjectOutputStream out = new ObjectOutputStream(client.getOutputStream());
+                    out.flush(); // IMPORTANT
+
+                    ObjectInputStream in = new ObjectInputStream(client.getInputStream());
+
+                    clients.add(out);
+
+                    System.out.println("Client connected");
+
+                    new Thread(new TimeReceiver(in)).start();
+
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
+
+    // Receive time from client
+    static class TimeReceiver implements Runnable {
+        ObjectInputStream in;
+
+        TimeReceiver(ObjectInputStream in) {
+            this.in = in;
+        }
+
+        public void run() {
+            try {
+                while (true) {
+                    long clientTime = (Long) in.readObject();
+
+                    long serverTime = System.currentTimeMillis();
+                    long diff = serverTime - clientTime;
+
+                    timeDiffs.add(diff);
+
+                    System.out.println("Received client time: " + new Date(clientTime));
+
+                    Thread.sleep(1000);
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    // Synchronize and send time
+    static class SyncHandler implements Runnable {
+        public void run() {
+            while (true) {
+                try {
+                    if (!timeDiffs.isEmpty()) {
+
+                        long sum = 0;
+                        for (long diff : timeDiffs) {
+                            sum += diff;
+                        }
+
+                        long avgDiff = sum / timeDiffs.size();
+
+                        long syncTime = System.currentTimeMillis() - avgDiff;
+
+                        synchronized (clients) {
+                            for (ObjectOutputStream out : clients) {
+                                out.writeObject(syncTime);
+                                out.flush();
+                            }
+                        }
+
+                        timeDiffs.clear();
+
+                        System.out.println("Sync time sent: " + new Date(syncTime));
+                    }
+
+                    Thread.sleep(1000);
+
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
+}
+
+
+//Client
+
+import java.io.*;
+import java.net.*;
+import java.util.*;
+
+public class ClockClient {
+
+    public static void main(String[] args) throws Exception {
+
+        Socket socket = new Socket("127.0.0.1", 8080);
+
+        ObjectOutputStream out = new ObjectOutputStream(socket.getOutputStream());
+        out.flush(); // IMPORTANT
+
+        ObjectInputStream in = new ObjectInputStream(socket.getInputStream());
+
+        new Thread(new TimeSender(out)).start();
+        new Thread(new TimeReceiverClient(in)).start();
+    }
+}
+
+// Send time to server
+class TimeSender implements Runnable {
+    ObjectOutputStream out;
+
+    TimeSender(ObjectOutputStream out) {
+        this.out = out;
+    }
+
+    public void run() {
+        try {
+            while (true) {
+                long time = System.currentTimeMillis();
+                out.writeObject(time);
+                out.flush();
+
+                System.out.println("Sent time: " + new Date(time));
+
+                Thread.sleep(1000);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+// Receive sync time from server
+class TimeReceiverClient implements Runnable {
+    ObjectInputStream in;
+
+    TimeReceiverClient(ObjectInputStream in) {
+        this.in = in;
+    }
+
+    public void run() {
+        try {
+            while (true) {
+                long syncTime = (Long) in.readObject();
+                System.out.println("SyncTime: " + new Date(syncTime));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+
+
+# In terminal 1
+javac ClockServer.java
+java ClockServer
+
+# In terminal 2 (and 3 for more clients)
+javac ClockClient.java
+java ClockClient

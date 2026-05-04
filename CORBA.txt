@@ -1,0 +1,118 @@
+//
+module CalculatorApp{
+interface Calculator{
+	long add(in long a,in long b);
+	long sub(in long a,in long b);
+	long multi(in long a,in long b);
+	long div(in long a,in long b);
+	};
+	};
+	
+//
+import CalculatorApp.*;
+
+public class CalculatorImpl extends CalculatorPOA{
+
+public int add(int a,int b)
+{
+      return a+b;
+}
+public int sub(int a,int b)
+{
+      return a-b;
+}
+public int multi(int a,int b)
+{
+      return a*b;
+}
+public int div(int a,int b)
+{
+    if(b==0)
+    {
+    System.out.print("Cannot divided");
+      return 0;
+      }
+      return a/b;
+}
+}
+
+
+//
+import CalculatorApp.*;
+import org.omg.CORBA.*;
+import org.omg.PortableServer.*;
+import org.omg.CosNaming.*;
+
+public class Server{
+  public static void main(String[] args)
+  {
+    try{
+        
+        ORB orb = ORB.init(args, null);
+        
+        POA rootPOA= POAHelper.narrow(orb.resolve_initial_references("RootPOA"));
+        
+        rootPOA.the_POAManager().activate();
+        
+        CalculatorImpl calc= new CalculatorImpl();
+      
+        org.omg.CORBA.Object ref = rootPOA.servant_to_reference(calc);
+        
+        Calculator href=CalculatorHelper.narrow(ref);
+        
+        org.omg.CORBA.Object objRef=orb.resolve_initial_references("NameService");
+        
+        NamingContextExt ncRef = NamingContextExtHelper.narrow(objRef);
+        
+        ncRef.rebind(ncRef.to_name("CalcService"),href);
+        
+        System.out.println("Server is Running");
+        orb.run();
+        }
+        catch(Exception e)
+        {
+        System.out.println(e);
+        }
+        }
+        }
+        
+//
+
+import CalculatorApp.*;
+import org.omg.CORBA.*;
+import org.omg.CosNaming.*;
+
+
+public class Client{
+  public static void main(String[] args){
+  try{
+    
+    ORB orb=ORB.init(args,null);
+    
+    org.omg.CORBA.Object objRef = orb.resolve_initial_references("NameService");
+    
+    NamingContextExt ncRef = NamingContextExtHelper.narrow(objRef);
+    
+    Calculator calc = CalculatorHelper.narrow(ncRef.resolve_str("CalcService"));
+    
+    System.out.println("Add"+calc.add(8,3));
+        System.out.println("Add"+calc.sub(8,3));
+            System.out.println("Add"+calc.multi(8,3));
+                System.out.println("Add"+calc.div(8,3));
+                }
+                catch(Exception e)
+                { 
+                System.out.print(e);
+                }
+                }
+                }
+
+//
+sudo apt remove openjdk*
+sudo apt install openjdk-8-jdk
+
+idlj -fall Calculator.idl
+javac *.java CalculatorApp/*.java
+orbd -ORBInitialPort 1050 -ORBInitialHost localhost
+java Server -ORBInitialPort 1050 -ORBInitialHost localhost
+java Client -ORBInitialPort 1050 -ORBInitialHost localhost
